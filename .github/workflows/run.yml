@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y ninja-build g++-14
+        run: sudo apt-get update && sudo apt-get install -y ninja-build g++-14 clang-18 clang-tools-18
 
       - name: Compile and run r1 to r12
         run: |
@@ -41,7 +41,7 @@ jobs:
 
       - name: Build and run DataPipeline
         run: |
-          cmake -S DataPipeline -B DataPipeline/build -G Ninja -DCMAKE_CXX_COMPILER=g++-14
+          cmake -S DataPipeline -B DataPipeline/build -G Ninja -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS=/usr/bin/clang-scan-deps-18
           cmake --build DataPipeline/build
           echo "## DataPipeline" >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
