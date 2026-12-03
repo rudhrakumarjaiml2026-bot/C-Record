@@ -1,0 +1,49 @@
+name: Run Programs
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build g++-14
+
+      - name: Compile and run r1 to r12
+        run: |
+          echo "# Program Output" >> "$GITHUB_STEP_SUMMARY"
+          for i in $(seq 1 12); do
+            f="r$i.cpp"
+            echo "::group::$f"
+            echo "## $f" >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            if g++-14 -std=c++20 "$f" -o "r$i" 2> err.txt; then
+              if [ "$i" = "12" ]; then
+                # r12 is menu driven: add two files, display them, then exit
+                printf '1\nnotes.txt\n12\n1\nreport.pdf\n250\n2\n3\n' | timeout 10 ./r12 > out.txt 2>&1
+              else
+                timeout 10 "./r$i" < /dev/null > out.txt 2>&1
+              fi
+              cat out.txt
+              cat out.txt >> "$GITHUB_STEP_SUMMARY"
+            else
+              cat err.txt
+              echo "Compile error:" >> "$GITHUB_STEP_SUMMARY"
+              cat err.txt >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            echo "::endgroup::"
+          done
+
+      - name: Build and run DataPipeline
+        run: |
+          cmake -S DataPipeline -B DataPipeline/build -G Ninja -DCMAKE_CXX_COMPILER=g++-14
+          cmake --build DataPipeline/build
+          echo "## DataPipeline" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          timeout 10 ./DataPipeline/build/DataPipeline < /dev/null 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
